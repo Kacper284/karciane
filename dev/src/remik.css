@@ -1,0 +1,17 @@
+/* Remik */
+#me { position: absolute; left: 24px; bottom: 22px; pointer-events: auto; transform: none !important; width: auto !important; }
+body.portrait #me { display: none; }
+.drawpile { position: absolute; cursor: pointer; }
+.drawpile .label { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; color: var(--dim); font-weight: 800; font-size: 13px; }
+.meldhit { position: absolute; border: 2px solid rgba(255,255,255,.2); border-radius: 10px; background: rgba(0,0,0,.08); cursor: pointer; transition: background .2s, box-shadow .2s; }
+.meldhit:hover { background: rgba(255,210,77,.12); box-shadow: 0 0 14px rgba(255,210,77,.4); }
+.meldhit.pend { border-style: dashed; border-width: 2.5px; cursor: default; background: rgba(255,210,77,.08); }
+.card .face.joker { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6a2aa0; }
+.card .face.joker.red { color: #c8141b; }
+.card .face.joker .pip { position: static; font-size: calc(var(--cw) * .55); line-height: 1; }
+.card .face.joker .jk-top, .card .face.joker .jk-bot { font-weight: 900; font-size: calc(var(--cw) * .15); letter-spacing: .05em; }
+.card .face.joker .jk-bot { transform: rotate(180deg); }
+.card.mine.sel .inner { transform: rotateY(180deg) translateY(-26px); }
+.card.mine.sel .face { box-shadow: 0 0 0 3px #7dff7a, 0 0 20px rgba(125,255,122,.8); }
+.betline { font-size: 17px; font-weight: 900; color: var(--gold); margin: 2px 0 4px; }
+#panel .selinfo { min-height: 16px; }

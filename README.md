@@ -9,6 +9,7 @@ Strona z darmowymi grami karcianymi w przeglądarce. Żetony są tylko wirtualne
 - `wojna.html` – Wojna (ty kontra bot, szybka gra albo do końca)
 - `pasjans.html` – Pasjans Klondike (dobieranie po 1 albo 3, cofanie, podpowiedzi)
 - `tysiac.html` – Tysiąc (ty + 2 boty, licytacja, musik, meldunki)
+- `remik.html` – Remik (ty + 2 boty, 2 talie + jokery, otwarcie 51 pkt)
 
 - `muzyka/lounge_jazz.mp3` – spokojny jazz w tle (przycisk „Muzyka” w każdej grze)
 
@@ -24,6 +25,7 @@ Kod źródłowy jest w folderze `dev/`:
 - `dev/src/war-core.js` + `wojna.js` – Wojna
 - `dev/src/solitaire-core.js` + `pasjans.js` + `pasjans.css` – Pasjans
 - `dev/src/thousand-core.js` + `tysiac.js` + `tysiac.css` – Tysiąc
+- `dev/src/rummy-core.js` + `remik.js` + `remik.css` – Remik
 
 Po zmianach uruchom `python3 dev/build.py` – zbuduje wszystkie gry i `index.html` w głównym folderze.
-Testy: `node dev/test/core.test.js` (poker) `node dev/test/bj.test.js`, `makao.test.js`, `war.test.js`, `solitaire.test.js`, `thousand.test.js` — każda gra ma swoje testy.
+Testy: `node dev/test/core.test.js` (poker) `node dev/test/bj.test.js`, `makao.test.js`, `war.test.js`, `solitaire.test.js`, `thousand.test.js`, `rummy.test.js` — każda gra ma swoje testy.

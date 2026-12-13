@@ -24,5 +24,6 @@ def game(out, title, desc, gamecss, core, js):
 game('wojna.html', 'Wojna — gra karciana online', 'Darmowa Wojna w przeglądarce: odkrywaj karty, wygrywaj wojny i zdobądź całą talię.', None, 'war-core.js', 'wojna.js')
 game('pasjans.html', 'Pasjans Klondike — gra karciana online', 'Darmowy pasjans Klondike w przeglądarce: przeciągaj karty, układaj od asa do króla, cofaj ruchy.', 'pasjans.css', 'solitaire-core.js', 'pasjans.js')
 game('tysiac.html', 'Tysiąc — gra karciana online', 'Darmowy Tysiąc w przeglądarce: licytacja, musik, meldunki i gra do 1000 punktów z dwoma botami.', 'tysiac.css', 'thousand-core.js', 'tysiac.js')
+game('remik.html', 'Remik — gra karciana online', 'Darmowy Remik w przeglądarce: układaj grupy i sekwensy, używaj jokerów i wyłóż się za 51 punktów. Gra z dwoma botami.', 'remik.css', 'rummy-core.js', 'remik.js')
 shutil.copy(os.path.join(d, 'src', 'index.html'), os.path.join(root, 'index.html'))
 print('ok')
