@@ -1,0 +1,40 @@
+/* Makao — dodatki do style.css */
+.card.mine { cursor: pointer; }
+.card.mine .inner { transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+.card.mine.up.can .inner { transform: rotateY(180deg) translateY(-12px); }
+.card.mine.up.can .face { box-shadow: 0 0 0 2px rgba(255,210,77,.9), 0 6px 16px rgba(0,0,0,.5); }
+.card.mine.up.sel .inner { transform: rotateY(180deg) translateY(-34px); }
+.card.mine.up.sel .face { box-shadow: 0 0 0 3px #7dff7a, 0 0 22px rgba(125,255,122,.8); }
+.card.mine.up.no .face { filter: brightness(.62) saturate(.7); }
+.card.mine.shake { animation: shake .3s; }
+@keyframes shake { 25% { margin-left: -6px; } 75% { margin-left: 6px; } }
+.card .order { position: absolute; right: -8px; top: -10px; width: 24px; height: 24px; border-radius: 50%; background: #7dff7a; color: #10300f;
+  font-weight: 900; font-size: 14px; display: flex; align-items: center; justify-content: center; z-index: 3; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+
+.seat .count { margin-top: 4px; font-size: 13px; color: var(--dim); font-weight: 700; }
+.drawpile { position: absolute; cursor: pointer; }
+.drawpile .label { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; color: var(--dim); font-weight: 800; font-size: 13px; }
+.status { position: absolute; transform: translate(-50%, -50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 640px; pointer-events: none; }
+.status .st { padding: 6px 16px; border-radius: 16px; font-weight: 900; font-size: 17px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.5); border: 1.5px solid rgba(255,255,255,.35); }
+.st.attack { background: linear-gradient(180deg, #d0402f, #7a1610); }
+.st.stop { background: linear-gradient(180deg, #e8891c, #8c4f0f); }
+.st.demand { background: linear-gradient(180deg, #3a7bd5, #1d3f7a); }
+.st.suit { background: linear-gradient(180deg, #fff, #ddd); color: #111; }
+.st.suit.red { color: #c8141b; }
+.st.info { background: linear-gradient(180deg, #3a1622, #1a070d); border-color: rgba(255,210,77,.6); }
+body.portrait .status { width: 520px; }
+body.portrait .status .st { font-size: 14px; padding: 4px 10px; }
+#me { position: absolute; left: 24px; bottom: 22px; pointer-events: auto; transform: none !important; width: auto !important; }
+#me .plate { padding-right: 18px; }
+body.portrait #me { left: 10px; bottom: auto; }
+.makaoBtn { background: linear-gradient(180deg, #ffd966, #d6a52a); color: #1b1404; letter-spacing: .06em; }
+.makaoBtn.said { background: linear-gradient(180deg, #2fbf5a, #16702f); color: #fff; }
+.choose { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0 6px; }
+.choose button { min-width: 0 !important; width: 74px; height: 74px; font-size: 28px; margin: 0 !important; padding: 0; }
+.choose button.suitb { background: linear-gradient(180deg, #fffdf6, #e6dfcc); color: #111; font-size: 40px; }
+.choose button.suitb.red { color: #c8141b; }
+.choose button.wide { width: 220px; font-size: 16px; height: 48px; }
+.side .rule { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.side .rule b { color: var(--gold); display: inline-block; min-width: 54px; }
+.score { margin: 10px 0; }
+.score div { display: flex; justify-content: space-between; gap: 20px; padding: 3px 0; }

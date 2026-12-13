@@ -13,5 +13,6 @@ def build(template, parts, out, hub="'index.html'"):
 
 build('template.html', [('CSS', 'style.css'), ('CORE', 'core.js'), ('SOUND', 'sound.js'), ('GAME', 'game.js')], os.path.join(root, 'poker.html'))
 build('template_bj.html', [('CSS', 'style.css'), ('BJCSS', 'bj.css'), ('BJCORE', 'bj-core.js'), ('SOUND', 'sound.js'), ('GAME', 'blackjack.js')], os.path.join(root, 'blackjack.html'))
+build('template_makao.html', [('CSS', 'style.css'), ('MKCSS', 'makao.css'), ('MKCORE', 'makao-core.js'), ('SOUND', 'sound.js'), ('GAME', 'makao.js')], os.path.join(root, 'makao.html'))
 shutil.copy(os.path.join(d, 'src', 'index.html'), os.path.join(root, 'index.html'))
 print('ok')
