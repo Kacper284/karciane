@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14040a">
+<title>Gry karciane — zagraj online za darmo</title>
+<meta name="description" content="Darmowe gry karciane w przeglądarce: Poker Texas Hold'em i więcej. Bez rejestracji, tylko wirtualne żetony.">
+<style>
+  :root { --gold: #ffd24d; --dim: #b9a9ad; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: #f3ece6; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255,190,90,.16), transparent 55%),
+      radial-gradient(ellipse at 50% 40%, #4a0d1a 0%, #22060f 45%, #060208 100%) fixed; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Ctext x='10' y='40' font-size='26' fill='%23ffd27a'%3E♠%3C/text%3E%3Ctext x='70' y='40' font-size='26' fill='%23ff5a6e'%3E♥%3C/text%3E%3Ctext x='40' y='100' font-size='26' fill='%23ff5a6e'%3E♦%3C/text%3E%3Ctext x='100' y='100' font-size='26' fill='%23ffd27a'%3E♣%3C/text%3E%3C/svg%3E"); }
+  header { text-align: center; padding: 56px 20px 26px; position: relative; }
+  .suits { color: rgba(255,210,77,.75); letter-spacing: .4em; font-weight: 800; }
+  h1 { margin: 6px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(34px, 6vw, 60px); color: var(--gold); letter-spacing: .06em; text-shadow: 0 4px 14px rgba(0,0,0,.7); }
+  header p { margin: 0 auto; max-width: 560px; color: var(--dim); font-size: 17px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 10px 20px 60px; display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .game { position: relative; border-radius: 18px; overflow: hidden; text-decoration: none; color: inherit;
+    background: linear-gradient(170deg, rgba(20,60,38,.95), rgba(8,28,18,.95)); border: 2px solid rgba(255,210,77,.35);
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: transform .2s, box-shadow .2s, border-color .2s; display: flex; flex-direction: column; }
+  a.game:hover { transform: translateY(-5px); border-color: var(--gold); box-shadow: 0 16px 40px rgba(0,0,0,.6), 0 0 28px rgba(255,210,77,.25); }
+  .art { height: 150px; position: relative; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 40%, #2a9a5a, #0e4a2a 75%); }
+  .mini { width: 58px; height: 82px; border-radius: 7px; background: linear-gradient(170deg, #fffdf6, #ece6d6); color: #111; font-weight: 800;
+    font-size: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.45); margin: 0 -8px; }
+  .mini.red { color: #c8141b; }
+  .mini.back { background: repeating-linear-gradient(45deg, rgba(255,210,90,.25) 0 2px, transparent 2px 8px), linear-gradient(160deg, #a3121c, #5d070d); border: 3px solid #f6f3ea; }
+  .mini:nth-child(1) { transform: rotate(-12deg) translateY(6px); } .mini:nth-child(2) { transform: rotate(-4deg); }
+  .mini:nth-child(3) { transform: rotate(4deg); } .mini:nth-child(4) { transform: rotate(12deg) translateY(6px); }
+  .body { padding: 16px 18px 20px; flex: 1; display: flex; flex-direction: column; }
+  .body h2 { margin: 0 0 6px; font-size: 22px; }
+  .body p { margin: 0 0 14px; color: var(--dim); font-size: 14px; flex: 1; }
+  .play { align-self: flex-start; padding: 10px 22px; border-radius: 10px; font-weight: 800; color: #1b1404; background: linear-gradient(#ffd966, #d6a52a); }
+  .soon { align-self: flex-start; padding: 8px 16px; border-radius: 10px; font-weight: 800; color: var(--dim); background: rgba(255,255,255,.08); }
+  .game.locked { filter: saturate(.55); opacity: .8; }
+  .tag { position: absolute; top: 12px; right: 12px; background: var(--gold); color: #1b1404; font-weight: 900; font-size: 12px; padding: 3px 10px; border-radius: 10px; letter-spacing: .05em; }
+  footer { text-align: center; color: rgba(255,255,255,.4); font-size: 13px; padding: 0 20px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="suits">♠ ♥ ♦ ♣</div>
+  <h1>Gry Karciane</h1>
+  <p>Zagraj od razu w przeglądarce — na komputerze i telefonie. Bez rejestracji, tylko wirtualne żetony.</p>
+</header>
+<main>
+  <a class="game" href="poker.html">
+    <span class="tag">NOWOŚĆ</span>
+    <div class="art"><div class="mini">A♠</div><div class="mini red">A♥</div><div class="mini red">K♦</div><div class="mini">K♣</div></div>
+    <div class="body"><h2>Poker Texas Hold'em</h2><p>Klasyczny No-Limit na 5 osób. Zmierz się z botami, zgarniaj pule i graj va banque.</p><span class="play">Graj teraz</span></div>
+  </a>
+  <div class="game locked">
+    <div class="art"><div class="mini">J♠</div><div class="mini red">A♥</div><div class="mini back"></div></div>
+    <div class="body"><h2>Blackjack</h2><p>Dobierz do 21 i pokonaj krupiera.</p><span class="soon">Wkrótce</span></div>
+  </div>
+  <div class="game locked">
+    <div class="art"><div class="mini red">2♥</div><div class="mini">2♣</div><div class="mini red">Q♦</div><div class="mini">7♠</div></div>
+    <div class="body"><h2>Makao</h2><p>Polska klasyka — pozbądź się kart jako pierwszy.</p><span class="soon">Wkrótce</span></div>
+  </div>
+  <div class="game locked">
+    <div class="art"><div class="mini back"></div><div class="mini">K♠</div><div class="mini red">K♥</div><div class="mini back"></div></div>
+    <div class="body"><h2>Wojna</h2><p>Najprostsza gra na świecie — wyższa karta bierze.</p><span class="soon">Wkrótce</span></div>
+  </div>
+  <div class="game locked">
+    <div class="art"><div class="mini">A♣</div><div class="mini red">2♦</div><div class="mini">3♣</div><div class="mini red">4♦</div></div>
+    <div class="body"><h2>Pasjans</h2><p>Spokojna gra dla jednej osoby.</p><span class="soon">Wkrótce</span></div>
+  </div>
+  <div class="game locked">
+    <div class="art"><div class="mini red">10♥</div><div class="mini">A♠</div><div class="mini red">K♥</div><div class="mini red">Q♥</div></div>
+    <div class="body"><h2>Tysiąc</h2><p>Meldunki, musik i walka o 1000 punktów.</p><span class="soon">Wkrótce</span></div>
+  </div>
+</main>
+<footer>Gry służą wyłącznie rozrywce. Żetony są wirtualne i nie mają wartości pieniężnej.</footer>
+</body>
+</html>
