@@ -10,6 +10,8 @@ Strona z darmowymi grami karcianymi w przeglądarce. Żetony są tylko wirtualne
 - `pasjans.html` – Pasjans Klondike (dobieranie po 1 albo 3, cofanie, podpowiedzi)
 - `tysiac.html` – Tysiąc (ty + 2 boty, licytacja, musik, meldunki)
 
+- `muzyka/lounge_jazz.mp3` – spokojny jazz w tle (przycisk „Muzyka” w każdej grze)
+
 ## Dla twórców
 Kod źródłowy jest w folderze `dev/`:
 - `dev/src/core.js` – silnik pokera (zasady, układy, pule boczne, boty)

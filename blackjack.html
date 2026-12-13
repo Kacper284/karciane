@@ -461,6 +461,65 @@ body.portrait #balance .ch { font-size: 17px; }
       }
     }
   };
+  // ---- muzyka w tle: spokojny jazz (plik muzyka/lounge_jazz.mp3), zapętlony, z płynnym wyciszaniem
+  const Music = {
+    el: null, on: true, vol: 0.28, started: false, timer: null,
+    init() {
+      if (this.el) return;
+      try { this.on = localStorage.getItem('cardMusic') !== 'off'; } catch (e) { /* brak */ }
+      this.el = new Audio(root.MUSIC_URL || 'muzyka/lounge_jazz.mp3');
+      this.el.loop = true; this.el.preload = 'auto'; this.el.volume = 0;
+    },
+    start() {
+      this.init();
+      if (!this.on) return;
+      this.started = true;
+      const p = this.el.play(); if (p && p.catch) p.catch(() => {});
+      this.fadeTo(this.vol, 1800);
+    },
+    fadeTo(v, ms, done) {
+      clearInterval(this.timer);
+      const el = this.el, from = el.volume, t0 = Date.now();
+      this.timer = setInterval(() => {
+        const k = Math.min(1, (Date.now() - t0) / ms);
+        el.volume = Math.max(0, Math.min(1, from + (v - from) * k));
+        if (k >= 1) { clearInterval(this.timer); if (done) done(); }
+      }, 40);
+    },
+    toggle() {
+      this.init();
+      this.on = !this.on;
+      try { localStorage.setItem('cardMusic', this.on ? 'on' : 'off'); } catch (e) { /* brak */ }
+      if (this.on) this.start(); else this.fadeTo(0, 500, () => this.el.pause());
+      return this.on;
+    },
+    // przycisk „Muzyka” obok przycisku dźwięków w każdej grze
+    mountButton() {
+      const tryMount = () => {
+        const right = document.getElementById('hudRight'), snd = document.getElementById('soundBtn');
+        if (!right || !snd) { requestAnimationFrame(tryMount); return; }
+        if (document.getElementById('musicBtn')) return;
+        this.init();
+        const b = document.createElement('button');
+        b.id = 'musicBtn'; b.className = 'small';
+        const label = () => { b.textContent = 'Muzyka: ' + (this.on ? 'wł.' : 'wył.'); };
+        label();
+        b.onclick = (e) => { e.stopPropagation(); Snd.init(); this.toggle(); label(); };
+        snd.insertAdjacentElement('afterend', b);
+      };
+      tryMount();
+    },
+  };
+  Snd.music = Music;
+  const baseInit = Snd.init;
+  Snd.init = function () { baseInit.call(Snd); if (!Music.started) Music.start(); };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => Music.mountButton());
+    document.addEventListener('visibilitychange', () => {
+      if (!Music.el || !Music.started || !Music.on) return;
+      if (document.hidden) Music.el.pause(); else { const p = Music.el.play(); if (p && p.catch) p.catch(() => {}); }
+    });
+  }
   root.Snd = Snd;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
