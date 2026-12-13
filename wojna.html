@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14040a">
+<title>Wojna — gra karciana online</title>
+<meta name="description" content="Darmowa Wojna w przeglądarce: odkrywaj karty, wygrywaj wojny i zdobądź całą talię.">
+<style>/* Poker Elite — wersja przeglądarkowa */
+:root {
+  --gold: #ffd24d;
+  --gold-soft: rgba(255, 210, 77, .75);
+  --text: #eef2ee;
+  --dim: #9fb2a5;
+  --fold: #b8302a;
+  --call: #2b6cb3;
+  --raise: #24a046;
+  --allin: #e8891c;
+  --sb: #3366bf;
+  --bb: #8c40b3;
+  --panel: linear-gradient(180deg, rgba(78,18,32,.95), rgba(30,7,14,.96) 60%, rgba(16,4,8,.97));
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #050407; overflow: hidden; }
+body { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--text); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+/* Scena w stałej rozdzielczości, skalowana do okna */
+#viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow: clip; background: #050407; }
+#stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; overflow: clip; }
+#bg { position: fixed; left: 0; top: 0; }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.layer > * { pointer-events: auto; }
+
+/* ---------- Karty (CSS 3D: prawdziwy obrót) ---------- */
+.card { position: absolute; width: var(--cw, 58px); height: calc(var(--cw, 58px) * 1.414); perspective: 700px; }
+.card .inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,.7,.3,1.2); }
+.card.up .inner { transform: rotateY(180deg); }
+.card .face, .card .back { position: absolute; inset: 0; border-radius: calc(var(--cw, 58px) * .11); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 8px rgba(0,0,0,.45); }
+.card .back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,210,90,.22) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgba(255,210,90,.22) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, #a3121c, #5d070d);
+  border: 3px solid #f6f3ea;
+  outline: 1.5px solid rgba(255, 210, 90, .85); outline-offset: -8px;
+}
+.card .face { transform: rotateY(180deg); background: linear-gradient(170deg, #fffdf6, #efeadc); border: 1.5px solid #b7b09f; color: #111; }
+.card .face.red { color: #c8141b; }
+.card .corner { position: absolute; left: 8%; top: 5%; line-height: .95; text-align: center; font-weight: 800; font-size: calc(var(--cw, 58px) * .32); }
+.card .corner small { display: block; font-size: .8em; }
+.card .corner.br { left: auto; top: auto; right: 8%; bottom: 5%; transform: rotate(180deg); }
+.card .pip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw, 58px) * .62); }
+.card.dim { filter: brightness(.6) saturate(.6); }
+.card.glow .face { box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(255,210,77,.9); }
+.slot { position: absolute; width: var(--cw); height: calc(var(--cw) * 1.414); border-radius: calc(var(--cw) * .11); border: 2px dashed rgba(255,255,255,.12); background: rgba(0,0,0,.12); }
+
+/* ---------- Miejsca graczy ---------- */
+.seat { position: absolute; transform: translate(-50%, -50%); width: 200px; text-align: center; transition: filter .3s, transform .3s, opacity .3s; }
+.seat.me { width: 230px; }
+.seat.turn { transform: translate(-50%, -50%) scale(1.05); }
+.seat.me.turn { transform: translate(-50%, -50%) scale(1.08); }
+.seat .cards { position: relative; height: 84px; margin: 0 auto -10px; }
+.seat.me .cards { height: 104px; }
+/* tabliczka gracza: awatar + imię + żetony */
+.plate { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 auto; padding: 5px 14px 5px 5px; width: max-content; min-width: 82%; max-width: 100%;
+  border-radius: 40px; text-align: left;
+  background: linear-gradient(180deg, rgba(92,22,38,.96), rgba(34,8,16,.96) 55%, rgba(18,4,9,.97));
+  border: 1.5px solid rgba(255,210,77,.7);
+  box-shadow: 0 6px 16px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,235,180,.35), inset 0 -2px 6px rgba(0,0,0,.5);
+  transition: box-shadow .3s, border-color .3s, background .3s; }
+.seat.me .plate { background: linear-gradient(180deg, rgba(30,64,110,.96), rgba(12,26,48,.96) 55%, rgba(6,12,24,.97)); border-color: rgba(140,195,255,.85); }
+.avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font: 800 21px Georgia, serif; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6);
+  border: 2px solid #ffd24d; box-shadow: 0 0 0 2px rgba(0,0,0,.5), inset 0 -6px 10px rgba(0,0,0,.35), inset 0 4px 8px rgba(255,255,255,.3); }
+.seat.me .avatar { width: 52px; height: 52px; font-size: 24px; border-color: #bfe0ff; }
+.info { min-width: 0; padding-right: 2px; }
+.seat .top { display: flex; align-items: center; gap: 5px; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.seat .chips { color: var(--gold); font-weight: 800; font-size: 14px; white-space: nowrap; }
+.seat .chips::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe38a 0 35%, #d29b1a 36% 60%, #fff 61% 70%, #c58a12 71%); }
+.seat .pill { margin-top: 6px; }
+.seat.turn .plate { border-color: var(--gold); animation: turnPulse 1s ease-in-out infinite; }
+@keyframes turnPulse { 0%,100% { box-shadow: 0 6px 16px rgba(0,0,0,.55), 0 0 0 3px rgba(255,230,150,.35), 0 0 18px rgba(255,210,77,.35); } 50% { box-shadow: 0 6px 16px rgba(0,0,0,.55), 0 0 0 5px rgba(255,230,150,.8), 0 0 30px rgba(255,210,77,.75); } }
+.seat.turn .avatar { animation: avPulse 1s ease-in-out infinite; }
+@keyframes avPulse { 50% { transform: scale(1.08); } }
+.seat.folded .plate { background: linear-gradient(180deg, rgba(120,20,22,.95), rgba(50,8,10,.96)); border-color: #e0463d; box-shadow: 0 0 0 3px rgba(210,40,35,.35), 0 6px 16px rgba(0,0,0,.55); }
+.seat.folded .avatar { filter: grayscale(.8) brightness(.7); border-color: #e0463d; }
+.seat.winner .plate { border-color: var(--gold); animation: winPulse .8s ease-in-out infinite; }
+@keyframes winPulse { 0%,100% { box-shadow: 0 0 0 4px rgba(255,210,77,.5), 0 0 26px rgba(255,210,77,.6); } 50% { box-shadow: 0 0 0 7px rgba(255,210,77,.95), 0 0 44px rgba(255,210,77,.95); } }
+.seat.loser { filter: brightness(.6); }
+body.portrait .seat .cards { height: 66px; margin-bottom: -2px; }
+body.portrait .seat.me .cards { height: 90px; }
+body.portrait .plate { padding: 4px 10px 4px 4px; gap: 6px; min-width: 0; }
+body.portrait .avatar { width: 36px; height: 36px; font-size: 17px; }
+body.portrait .seat.me .avatar { width: 42px; height: 42px; font-size: 19px; }
+body.portrait .seat .top { font-size: 14px; }
+body.portrait .seat .chips { font-size: 13px; }
+.badge { font-size: 11px; font-weight: 900; padding: 1px 7px; border-radius: 10px; color: #fff; }
+.badge.d { background: #fff; color: #111; }
+.badge.sb { background: var(--sb); }
+.badge.bb { background: var(--bb); }
+.pill { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; color: #fff; background: #444; }
+.pill.turn { background: var(--gold); color: #111; }
+.pill.pop { animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pop { from { transform: scale(1.7); } to { transform: scale(1); } }
+.stamp { position: absolute; left: 50%; top: 52px; transform: translate(-50%, -50%) rotate(-10deg); background: rgba(180, 25, 25, .9); color: #fff; font-weight: 900; letter-spacing: .15em; font-size: 24px; padding: 2px 16px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.bet { position: absolute; transform: translate(-50%, -50%); padding: 3px 10px 3px 6px; border-radius: 14px; background: rgba(0,0,0,.65); border: 1.5px solid var(--gold-soft); color: var(--gold); font-weight: 800; font-size: 14px; white-space: nowrap; display: flex; align-items: center; gap: 5px; transition: opacity .25s; }
+.bet::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #ffe38a 0 35%, #d29b1a 36% 60%, #fff 61% 70%, #c58a12 71%); }
+
+/* ---------- Środek stołu ---------- */
+#pot { position: absolute; transform: translate(-50%, -50%); font-size: 26px; font-weight: 900; color: var(--gold); text-shadow: 0 2px 6px rgba(0,0,0,.6); white-space: nowrap; }
+#streetLabel { position: absolute; transform: translate(-50%, -50%); color: var(--dim); font-size: 14px; letter-spacing: .1em; }
+
+/* ---------- Żetony ---------- */
+.chip { position: absolute; width: 34px; height: 10px; border-radius: 5px; border: 1px solid rgba(0,0,0,.45);
+  background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgba(255,255,255,.85) 5px 8px, transparent 8px 13px); }
+.chip.c500 { background-color: #7f38b3; } .chip.c100 { border-color: rgba(255,255,255,.4); background-color: #2b2b31; background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgba(255,215,90,.95) 5px 8px, transparent 8px 13px); }
+.chip.c25 { background-color: #1f8c47; } .chip.c5 { background-color: #c72424; } .chip.c1 { background-color: #e6e6e0; background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgba(51,89,191,.9) 5px 8px, transparent 8px 13px); }
+.token { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: radial-gradient(circle, #ffe38a 0 30%, #d29b1a 31% 55%, #fff 56% 66%, #c58a12 67%); box-shadow: 0 2px 4px rgba(0,0,0,.5); pointer-events: none; }
+.pile { position: absolute; width: 200px; height: 90px; }
+.pile .label { position: absolute; left: 0; right: 0; bottom: -20px; text-align: center; color: var(--gold); font-weight: 800; font-size: 13px; }
+
+/* ---------- Dymki, napisy ---------- */
+.bubble { position: absolute; transform: translate(-50%, -50%); padding: 6px 16px; border-radius: 14px; color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.5); text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
+.flash { position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); font-size: 52px; font-weight: 900; letter-spacing: .25em; white-space: nowrap; text-shadow: 0 4px 10px rgba(0,0,0,.85); pointer-events: none; }
+.floatwin { position: absolute; transform: translate(-50%, -50%); font-size: 30px; font-weight: 900; color: #ffdb59; text-shadow: 0 2px 6px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; }
+.ring { position: absolute; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 3px solid #ffd966; pointer-events: none; }
+
+/* ---------- HUD ---------- */
+#hudTop { position: absolute; left: 18px; top: 12px; pointer-events: auto; }
+#hudTop h1 { margin: 0; font-size: 28px; color: var(--gold); letter-spacing: .08em; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+#hudTop .sub { color: var(--dim); font-size: 13px; margin-bottom: 8px; }
+.btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
+button { font: inherit; font-weight: 800; color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; cursor: pointer; background: linear-gradient(180deg, #5a1c2a, #33101a); box-shadow: inset 0 1px 0 rgba(255,220,180,.25), inset 0 -2px 0 rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.4); transition: filter .15s, transform .1s; }
+button:hover:not(:disabled) { filter: brightness(1.2); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .4; cursor: default; }
+button.small { padding: 6px 12px; font-size: 13px; }
+button.fold { background: #6a1c1a; } button.call { background: var(--call); } button.raise { background: #1f7a3a; } button.allin { background: #8c4f0f; }
+button.gold { background: linear-gradient(#ffd966, #d6a52a); color: #1b1404; }
+button.sbtn { background: var(--sb); } button.bbtn { background: var(--bb); }
+#hudRight { position: absolute; right: 18px; top: 12px; display: flex; gap: 6px; pointer-events: auto; }
+
+#panel { position: absolute; right: 18px; bottom: 16px; width: 470px; padding: 12px 16px; border-radius: 16px; background: var(--panel); border: 2px solid rgba(255,210,77,.55); text-align: center; pointer-events: auto; transition: opacity .25s; }
+#panel.hidden { opacity: 0; pointer-events: none; }
+#panel.myturn { border-color: var(--gold); box-shadow: 0 0 24px rgba(255,210,77,.35); animation: panelIn .35s cubic-bezier(.3,1.5,.5,1); }
+@keyframes panelIn { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+body.portrait #panel { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 10px; }
+body.portrait #panel input[type=range] { width: 170px; }
+body.portrait #hudTop h1 { font-size: 22px; }
+body.portrait #hudTop { left: 10px; top: 8px; }
+body.portrait #hudRight { right: 10px; top: 8px; flex-direction: column; align-items: flex-end; }
+body.portrait .side { left: 8px; right: 8px; width: auto; top: 100px; }
+body.portrait .dialog { min-width: 0; width: 92%; padding: 22px 18px; }
+body.portrait .dialog button { min-width: 0; width: 100%; }
+body.portrait .bubble { font-size: 15px; padding: 5px 12px; }
+body.portrait #pot { font-size: 22px; }
+#panel .title { color: var(--gold); font-weight: 900; margin-bottom: 8px; }
+#panel .msg { color: var(--dim); font-weight: 700; padding: 6px 0; }
+#panel .row { display: flex; gap: 8px; justify-content: center; margin-top: 8px; align-items: center; }
+#panel input[type=range] { width: 200px; accent-color: var(--gold); }
+
+.side { position: absolute; left: 18px; top: 118px; width: 300px; max-height: 60%; overflow: auto; padding: 12px 14px; border-radius: 12px; background: linear-gradient(180deg, rgba(60,14,26,.97), rgba(20,5,10,.97)); border: 2px solid rgba(255,210,77,.6); font-size: 14px; pointer-events: auto; }
+.side h3 { margin: 0 0 8px; color: var(--gold); font-size: 15px; }
+.side .rank { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.side .rank.mine { color: var(--gold); font-weight: 800; }
+.side .log div { padding: 2px 0; color: #d8ddd8; }
+
+/* ---------- Okna (koniec rozdania, menu) ---------- */
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0); transition: background .5s; pointer-events: auto; z-index: 70; }
+.overlay.show { background: rgba(0,0,0,.55); }
+.dialog { min-width: 380px; max-width: 540px; padding: 26px 40px; border-radius: 18px; background: linear-gradient(180deg, rgba(70,16,30,.97), rgba(22,5,11,.97)); border: 2px solid var(--gold); text-align: center; box-shadow: 0 10px 50px rgba(0,0,0,.7); animation: dialogIn .45s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes dialogIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.dialog h2 { margin: 0; color: var(--gold); letter-spacing: .16em; font-size: 30px; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+.dialog .line { width: 240px; height: 2px; margin: 8px auto 14px; background: var(--gold-soft); }
+.dialog .big { font-size: 26px; font-weight: 900; color: var(--gold); }
+.dialog .hand { font-size: 20px; font-weight: 800; margin: 2px 0 8px; }
+.dialog p { margin: 6px 0; white-space: pre-line; }
+.dialog .mychips { color: var(--gold); font-weight: 800; margin: 12px 0 16px; }
+.dialog button { min-width: 260px; padding: 14px 18px; font-size: 18px; margin-top: 6px; }
+.dialog .wait { color: var(--dim); }
+
+#menu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 80; }
+#menu .dialog { min-width: 400px; background: rgba(6,5,8,.86); }
+#menu .suits { color: rgba(255,210,77,.7); font-weight: 800; letter-spacing: .3em; }
+#menu h1 { margin: 2px 0 0; font-size: 44px; color: var(--gold); letter-spacing: .14em; text-shadow: 0 3px 8px rgba(0,0,0,.75); }
+#menu .subtitle { color: var(--dim); letter-spacing: .22em; font-size: 12px; font-weight: 800; }
+#menu label { display: block; text-align: left; margin: 18px 0 6px; font-weight: 800; }
+#menu input { width: 100%; padding: 12px; font-size: 17px; border-radius: 8px; border: 0; }
+#menu .note { color: var(--dim); font-size: 13px; margin-top: 12px; }
+a { color: var(--gold); }
+body.portrait .stamp { top: 40px; font-size: 20px; }
+
+/* Wspólne dodatki dla nowszych gier (Wojna, Pasjans, Tysiąc) */
+.side .rule { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.side .rule b { color: var(--gold); display: inline-block; min-width: 54px; }
+.seat .count { margin-top: 3px; font-size: 13px; color: var(--dim); font-weight: 700; }
+.card.mine { cursor: pointer; }
+.card.mine .inner { transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+.card.mine.up.can .inner { transform: rotateY(180deg) translateY(-12px); }
+.card.mine.up.can .face { box-shadow: 0 0 0 2px rgba(255,210,77,.9), 0 6px 16px rgba(0,0,0,.5); }
+.card.mine.up.sel .inner { transform: rotateY(180deg) translateY(-30px); }
+.card.mine.up.sel .face { box-shadow: 0 0 0 3px #7dff7a, 0 0 22px rgba(125,255,122,.8); }
+.card.mine.up.no .face { filter: brightness(.62) saturate(.7); }
+.card.shake { animation: shake .3s; }
+@keyframes shake { 25% { margin-left: -6px; } 75% { margin-left: 6px; } }
+.score { margin: 10px 0; }
+.score div { display: flex; justify-content: space-between; gap: 20px; padding: 3px 0; }
+.counter { position: absolute; transform: translate(-50%, -50%); padding: 4px 14px; border-radius: 16px; font-weight: 900; font-size: 18px; color: #fff; white-space: nowrap;
+  background: linear-gradient(180deg, #3a1622, #1a070d); border: 1.5px solid rgba(255,210,77,.7); box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+body.portrait .counter { font-size: 15px; padding: 3px 10px; }
+
+</style>
+</head>
+<body>
+<script>window.HUB_URL = 'index.html';</script>
+<script>// sound.js — efekty dźwiękowe generowane na żywo (Web Audio), bez plików.
+(function (root) {
+  'use strict';
+  const Snd = {
+    ctx: null, master: null, noise: null,
+    on: true,
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = root.AudioContext || root.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.55;
+      this.master.connect(this.ctx.destination);
+      const len = this.ctx.sampleRate * 1.0;
+      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      try { this.on = localStorage.getItem('pokerSound') !== 'off'; } catch (e) { /* brak pamięci przeglądarki */ }
+    },
+    toggle() {
+      this.on = !this.on;
+      try { localStorage.setItem('pokerSound', this.on ? 'on' : 'off'); } catch (e) { /* ignoruj */ }
+      return this.on;
+    },
+    // ---- klocki
+    _env(g, t, a, peak, decay) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + a + decay);
+    },
+    _noise(t, dur, type, freq, q, peak, decay, attack) {
+      const c = this.ctx;
+      const src = c.createBufferSource();
+      src.buffer = this.noise;
+      src.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = c.createBiquadFilter();
+      f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = c.createGain();
+      this._env(g, t, attack || 0.004, peak, decay);
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start(t, Math.random() * 0.5, dur);
+      return f;
+    },
+    _tone(t, freq, peak, decay, type, attack) {
+      const c = this.ctx;
+      const o = c.createOscillator();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      const g = c.createGain();
+      this._env(g, t, attack || 0.003, peak, decay);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + (attack || 0.003) + decay + 0.05);
+      return o;
+    },
+    _clink(t, vol) {
+      const f0 = 2400 + Math.random() * 1200;
+      [1, 1.47, 2.09, 2.71].forEach((r, k) => this._tone(t, f0 * r, 0.18 * vol / (1 + k * 0.6), 0.03 / (1 + 0.5 * k)));
+      this._noise(t, 0.02, 'highpass', 3000, 0.7, 0.25 * vol, 0.004);
+    },
+    // ---- efekty
+    play(name, vol) {
+      if (!this.on || !this.ctx) return;
+      vol = vol === undefined ? 1 : vol;
+      const t = this.ctx.currentTime + 0.005;
+      switch (name) {
+        case 'deal':
+          this._noise(t, 0.16, 'bandpass', 3600, 0.8, 0.55 * vol, 0.09, 0.01);
+          this._noise(t, 0.03, 'bandpass', 1200, 1.2, 0.3 * vol, 0.008);
+          break;
+        case 'flip':
+          this._noise(t, 0.05, 'highpass', 2800, 0.7, 0.5 * vol, 0.012);
+          this._noise(t + 0.02, 0.07, 'bandpass', 5000, 1, 0.25 * vol, 0.035);
+          this._tone(t, 520, 0.12 * vol, 0.02);
+          break;
+        case 'chips': {
+          const n = 4;
+          for (let i = 0; i < n; i++) this._clink(t + i * 0.04 + Math.random() * 0.02, vol * (0.6 + Math.random() * 0.4));
+          break;
+        }
+        case 'chipsBig': {
+          for (let i = 0; i < 12; i++) this._clink(t + Math.random() * 0.45, vol * (0.5 + Math.random() * 0.5));
+          break;
+        }
+        case 'check':
+          [0, 0.13].forEach((d, k) => {
+            this._tone(t + d, 165, 0.6 * vol * (k ? 0.8 : 1), 0.06);
+            this._tone(t + d, 410, 0.25 * vol, 0.03);
+            this._noise(t + d, 0.02, 'lowpass', 1800, 0.7, 0.4 * vol, 0.006);
+          });
+          break;
+        case 'fold': {
+          const f = this._noise(t, 0.34, 'bandpass', 700, 0.9, 0.35 * vol, 0.22, 0.09);
+          f.frequency.setValueAtTime(700, t);
+          f.frequency.exponentialRampToValueAtTime(3800, t + 0.3);
+          break;
+        }
+        case 'turn':
+          [[880, 0], [1318.5, 0.11]].forEach(([f, d]) => {
+            this._tone(t + d, f, 0.22 * vol, 0.6);
+            this._tone(t + d, f * 2, 0.06 * vol, 0.35);
+          });
+          break;
+        case 'win':
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            this._tone(t + i * 0.1, f, 0.22 * vol, 0.9);
+            this._tone(t + i * 0.1, f * 2, 0.05 * vol, 0.5);
+          });
+          this._tone(t + 0.4, 1567.98, 0.08 * vol, 0.9);
+          break;
+        case 'allin': {
+          const o = this._tone(t, 110, 0.7 * vol, 0.45);
+          o.frequency.setValueAtTime(110, t);
+          o.frequency.exponentialRampToValueAtTime(45, t + 0.4);
+          this._noise(t, 0.2, 'lowpass', 400, 0.7, 0.4 * vol, 0.08);
+          for (let i = 0; i < 9; i++) this._clink(t + 0.05 + Math.random() * 0.35, vol * 0.5);
+          break;
+        }
+        case 'shuffle': {
+          let tc = 0;
+          while (tc < 0.62) {
+            this._noise(t + tc, 0.02, 'highpass', 2500, 0.7, (0.25 + Math.random() * 0.2) * vol, 0.006);
+            tc += Math.max(0.009, (0.03 - 0.02 * tc / 0.62) * (0.7 + Math.random() * 0.6));
+          }
+          this._noise(t + 0.68, 0.2, 'bandpass', 1500, 0.8, 0.3 * vol, 0.12, 0.05);
+          break;
+        }
+        case 'click':
+          this._clink(t, 0.35 * vol);
+          break;
+      }
+    }
+  };
+  root.Snd = Snd;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// common.js — wspólny zestaw interfejsu dla gier (scena, tło, karty, efekty, menu, okna).
+(function () {
+  'use strict';
+  const Snd = window.Snd;
+  const SUITS = ['♣', '♦', '♥', '♠'];
+  const RANKS = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+  const AVATAR = [['#6fb4ff', '#1d4f9c'], ['#ff8a5c', '#a3321a'], ['#ff7ab8', '#9c1f63'], ['#7be08a', '#1d7a37'], ['#c99bff', '#5a2aa0']];
+
+  const UI = { speed: 1, auto: false, L: null, scale: 1, opts: null, SUITS, RANKS };
+  window.CardUI = UI;
+
+  // ------------------------------------------------------------ Narzędzia
+  UI.$ = (s, el) => (el || document).querySelector(s);
+  UI.h = function (tag, cls, text) { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; };
+  const h = UI.h;
+  UI.sleep = ms => new Promise(r => setTimeout(r, ms * UI.speed));
+  UI.dur = ms => Math.max(1, ms * UI.speed);
+  UI.lerp = (a, b, t) => a + (b - a) * t;
+  UI.at = (el, x, y) => { el.style.left = x + 'px'; el.style.top = y + 'px'; };
+  UI.rankStr = r => RANKS[r] || String(r);
+  UI.cardName = c => UI.rankStr(c.r) + SUITS[c.s];
+  UI.tf = (x, y, rot, s, cw) => `translate(${(x - cw / 2).toFixed(1)}px, ${(y - cw * 0.707).toFixed(1)}px) rotate(${rot || 0}deg) scale(${s || 1})`;
+  UI.tween = function (el, to, ms, easing) {
+    const from = el.style.transform || 'none';
+    el.style.transform = to;
+    return el.animate([{ transform: from }, { transform: to }], { duration: UI.dur(ms), easing: easing || 'cubic-bezier(.25,.8,.3,1)' }).finished.catch(() => {});
+  };
+  UI.fade = (el, frames, ms) => el.animate(frames, { duration: UI.dur(ms), easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+  UI.toStage = function (rect) {
+    const sr = UI.stage.getBoundingClientRect();
+    return [(rect.left + rect.width / 2 - sr.left) / UI.scale, (rect.top + rect.height / 2 - sr.top) / UI.scale];
+  };
+  UI.pointer = function (e) {
+    const sr = UI.stage.getBoundingClientRect();
+    return [(e.clientX - sr.left) / UI.scale, (e.clientY - sr.top) / UI.scale];
+  };
+  UI.plural = (n, one, few, many) => (n === 1 ? one : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? few : many);
+  UI.store = {
+    get(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* brak */ } },
+  };
+
+  // ------------------------------------------------------------ Karty
+  UI.makeCard = function (card, cw, faceUp) {
+    const el = h('div', 'card');
+    el.style.setProperty('--cw', cw + 'px');
+    const inner = h('div', 'inner'), back = h('div', 'back'), face = h('div', 'face');
+    if (card) {
+      if (card.s === 1 || card.s === 2) face.classList.add('red');
+      const mk = (cls) => { const d = h('div', cls); d.append(document.createTextNode(UI.rankStr(card.r)), h('small', '', SUITS[card.s])); return d; };
+      face.append(mk('corner'), h('div', 'pip', SUITS[card.s]), mk('corner br'));
+    }
+    inner.append(back, face); el.append(inner);
+    if (faceUp) el.classList.add('up');
+    return el;
+  };
+
+  // ------------------------------------------------------------ Scena
+  UI.init = function (opts) {
+    UI.opts = opts;
+    const vp = h('div'); vp.id = 'viewport';
+    UI.bg = h('canvas'); UI.bg.id = 'bg';
+    const stage = UI.stage = h('div'); stage.id = 'stage';
+    const layer = (z) => { const l = h('div', 'layer'); l.style.zIndex = z; return l; };
+    UI.under = layer(1); UI.mid = layer(2); UI.cards = layer(3);
+    UI.fx = h('canvas'); UI.fx.id = 'fx';
+    UI.ui = layer(65); UI.overlay = layer(70);
+    UI.menuEl = h('div'); UI.menuEl.id = 'menu';
+    stage.append(UI.under, UI.mid, UI.cards, UI.fx, UI.ui, UI.overlay, UI.menuEl);
+    vp.append(UI.bg, stage); document.body.append(vp);
+
+    const hud = UI.hud = h('div'); hud.id = 'hudTop';
+    UI.hudRow = h('div', 'btnrow');
+    UI.hudSub = h('div', 'sub', opts.sub || ''); UI.hudSub.id = 'hudSub';
+    hud.append(h('h1', '', opts.title), UI.hudSub, UI.hudRow);
+    const right = UI.hudRight = h('div'); right.id = 'hudRight';
+    const bSound = h('button', 'small', 'Dźwięki: wł.'); bSound.id = 'soundBtn';
+    bSound.onclick = () => { Snd.init(); const on = Snd.toggle(); bSound.textContent = 'Dźwięki: ' + (on ? 'wł.' : 'wył.'); };
+    right.append(bSound);
+    UI.hubUrl = window.HUB_URL !== undefined ? window.HUB_URL : 'index.html';
+    if (UI.hubUrl) { const b = h('button', 'small', '← Wszystkie gry'); b.onclick = () => { location.href = UI.hubUrl; }; right.append(b); }
+    UI.panel = h('div'); UI.panel.id = 'panel'; UI.panel.className = 'hidden';
+    UI.side = h('div', 'side'); UI.side.style.display = 'none';
+    UI.ui.append(hud, right, UI.panel, UI.side);
+    hud.style.display = 'none'; right.style.display = 'none';
+    window.addEventListener('resize', UI.relayout);
+    document.addEventListener('pointerdown', () => Snd.init());
+    UI.relayout();
+  };
+  UI.showHud = function (on) {
+    UI.hud.style.display = on ? '' : 'none'; UI.hudRight.style.display = on ? '' : 'none';
+    UI.$('#soundBtn').textContent = 'Dźwięki: ' + (Snd.on ? 'wł.' : 'wył.');
+  };
+  UI.hudButton = function (label, fn) { const b = h('button', 'small', label); b.onclick = fn; UI.hudRow.append(b); return b; };
+  UI.relayout = function () {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const portrait = vw / vh < 0.8;
+    const L = UI.opts.layout(portrait, vw, vh);
+    L.portrait = portrait;
+    const s = Math.min(vw / L.W, vh / L.H);
+    L.scale = s; L.offX = (vw - L.W * s) / 2; L.offY = (vh - L.H * s) / 2;
+    UI.L = L; UI.scale = s;
+    document.body.classList.toggle('portrait', portrait);
+    UI.stage.style.width = L.W + 'px'; UI.stage.style.height = L.H + 'px';
+    UI.stage.style.transform = `translate(${L.offX}px, ${L.offY}px) scale(${s})`;
+    UI.drawBackdrop(); UI.sizeFx();
+    if (UI.opts.onRelayout) UI.opts.onRelayout(L);
+  };
+
+  // ------------------------------------------------------------ Tło
+  UI.drawBackdrop = function () {
+    const L = UI.L, dpr = Math.min(window.devicePixelRatio || 1, 2), k = L.scale * dpr;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    UI.bg.width = Math.round(vw * dpr); UI.bg.height = Math.round(vh * dpr);
+    UI.bg.style.width = vw + 'px'; UI.bg.style.height = vh + 'px';
+    const c = UI.bg.getContext('2d');
+    c.setTransform(k, 0, 0, k, L.offX * dpr, L.offY * dpr);
+    const X0 = -L.offX / L.scale, Y0 = -L.offY / L.scale, W = vw / L.scale, H = vh / L.scale;
+    const rng = mkRng(31);
+    const kind = UI.opts.backdrop || 'oval';
+    let g;
+    if (kind === 'felt') {
+      // cały ekran to sukno
+      g = c.createRadialGradient(L.W / 2, L.H * 0.4, 40, L.W / 2, L.H * 0.5, Math.max(W, H) * 0.75);
+      g.addColorStop(0, '#2a9a5a'); g.addColorStop(0.55, '#17693c'); g.addColorStop(1, '#08321b');
+      c.fillStyle = g; c.fillRect(X0, Y0, W, H);
+      for (let i = 0; i < 14000; i++) {
+        c.fillStyle = rng() < 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.035)';
+        c.fillRect(X0 + rng() * W, Y0 + rng() * H, 1.4, 1.4);
+      }
+      g = c.createRadialGradient(L.W / 2, L.H / 2, Math.min(W, H) * 0.35, L.W / 2, L.H / 2, Math.max(W, H) * 0.8);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
+      c.fillStyle = g; c.fillRect(X0, Y0, W, H);
+      if (L.logo) {
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = `bold ${L.portrait ? 34 : 52}px Georgia, serif`; c.fillStyle = 'rgba(255,230,160,.10)';
+        c.fillText(UI.opts.logo || UI.opts.title, L.logo[0], L.logo[1]);
+      }
+      return;
+    }
+    g = c.createRadialGradient(L.cx, L.cy - L.ry * 0.3, 50, L.cx, L.cy, Math.max(W, H) * 0.8);
+    g.addColorStop(0, '#4a0d1a'); g.addColorStop(0.45, '#22060f'); g.addColorStop(1, '#060208');
+    c.fillStyle = g; c.fillRect(X0, Y0, W, H);
+    c.save(); c.translate(X0 + W / 2, Y0 + H / 2); c.rotate(-0.35);
+    c.font = '28px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const D = Math.max(W, H) * 1.2; let n = 0;
+    for (let y = -D / 2; y < D / 2; y += 70) for (let x = -D / 2; x < D / 2; x += 70) {
+      c.fillStyle = (n % 4 === 1 || n % 4 === 2) ? 'rgba(255,90,110,.045)' : 'rgba(255,215,140,.04)';
+      c.fillText(SUITS[n % 4], x + ((y / 70) % 2 ? 35 : 0), y); n++;
+    }
+    c.restore();
+    for (let i = 0; i < 46; i++) {
+      const x = X0 + rng() * W, y = Y0 + rng() * H, r = 18 + rng() * 70, a = 0.03 + rng() * 0.08, gold = rng() < 0.7;
+      g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, gold ? `rgba(255,200,110,${a})` : `rgba(255,80,110,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+    const ell = (rx, ry) => { c.beginPath(); c.ellipse(L.cx, L.cy, rx, ry, 0, 0, Math.PI * 2); };
+    c.save(); c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 60; c.shadowOffsetY = 25;
+    ell(L.rx + 46, L.ry + 46); c.fillStyle = '#1a0b04'; c.fill(); c.restore();
+    g = c.createLinearGradient(0, L.cy - L.ry - 46, 0, L.cy + L.ry + 46);
+    g.addColorStop(0, '#7a4420'); g.addColorStop(0.5, '#4a230d'); g.addColorStop(1, '#2a1206');
+    ell(L.rx + 46, L.ry + 46); c.fillStyle = g; c.fill();
+    c.save(); ell(L.rx + 46, L.ry + 46); c.clip(); c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1;
+    for (let i = 0; i < 9; i++) { ell(L.rx + 6 + i * 4.5, L.ry + 6 + i * 4.5); c.stroke(); }
+    c.restore();
+    ell(L.rx + 14, L.ry + 14); c.fillStyle = '#16090a'; c.fill();
+    ell(L.rx + 12, L.ry + 12); c.strokeStyle = 'rgba(255,210,77,.55)'; c.lineWidth = 2; c.stroke();
+    g = c.createRadialGradient(L.cx, L.cy - L.ry * 0.25, 30, L.cx, L.cy, Math.max(L.rx, L.ry));
+    g.addColorStop(0, '#2a9a5a'); g.addColorStop(0.6, '#17693c'); g.addColorStop(1, '#0b3f23');
+    ell(L.rx, L.ry); c.fillStyle = g; c.fill();
+    c.save(); ell(L.rx, L.ry); c.clip();
+    for (let i = 0; i < 8000; i++) {
+      const x = L.cx + (rng() * 2 - 1) * L.rx, y = L.cy + (rng() * 2 - 1) * L.ry;
+      c.fillStyle = rng() < 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.035)'; c.fillRect(x, y, 1.4, 1.4);
+    }
+    g = c.createRadialGradient(L.cx, L.cy, Math.min(L.rx, L.ry) * 0.7, L.cx, L.cy, Math.max(L.rx, L.ry));
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)');
+    c.fillStyle = g; c.fillRect(X0, Y0, W, H);
+    c.restore();
+    ell(L.rx - 40, L.ry - 40); c.strokeStyle = 'rgba(255,215,120,.2)'; c.lineWidth = 2; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]);
+    if (L.logo) {
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `bold ${L.portrait ? 34 : 44}px Georgia, serif`; c.fillStyle = 'rgba(255,230,160,.13)';
+      c.fillText(UI.opts.logo || UI.opts.title, L.logo[0], L.logo[1]);
+    }
+  };
+  function mkRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0; let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  UI.mkRng = mkRng;
+
+  // ------------------------------------------------------------ Cząsteczki
+  const parts = []; let fxRunning = false;
+  UI.sizeFx = function () {
+    const L = UI.L, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    UI.fx.width = Math.round(L.W * L.scale * dpr); UI.fx.height = Math.round(L.H * L.scale * dpr);
+    UI.fx.getContext('2d').setTransform(L.scale * dpr, 0, 0, L.scale * dpr, 0, 0);
+  };
+  UI.burst = function (x, y, n, opts) {
+    opts = opts || {};
+    const colors = opts.colors || ['#ffd966', '#fff2b0', '#ffb733'];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = (opts.speed || 5) * (0.3 + Math.random());
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: opts.gravity !== undefined ? opts.gravity : 0.1, life: 1, decay: 0.015 + Math.random() * 0.02,
+        color: colors[i % colors.length], size: opts.size || (2 + Math.random() * 2.5), shape: 'dot', rot: 0, vr: 0 });
+    }
+    if (!fxRunning) { fxRunning = true; requestAnimationFrame(fxTick); }
+  };
+  UI.confetti = function () {
+    const L = UI.L, cols = ['#ffd24d', '#ff4d6a', '#4dc3ff', '#7dff7a', '#ffffff', '#c77dff'];
+    for (let i = 0; i < 160; i++) parts.push({ x: Math.random() * L.W, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3,
+      g: 0.05, life: 1, decay: 0.004 + Math.random() * 0.004, color: cols[i % cols.length], size: 6 + Math.random() * 6, shape: 'rect', rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3 });
+    if (!fxRunning) { fxRunning = true; requestAnimationFrame(fxTick); }
+  };
+  function fxTick() {
+    const c = UI.fx.getContext('2d'), L = UI.L;
+    c.clearRect(0, 0, L.W, L.H);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.985; p.rot += p.vr; p.life -= p.decay;
+      if (p.life <= 0 || p.y > L.H + 30) { parts.splice(i, 1); continue; }
+      c.globalAlpha = Math.min(1, p.life * 1.5); c.fillStyle = p.color;
+      if (p.shape === 'rect') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); c.restore(); }
+      else { c.beginPath(); c.arc(p.x, p.y, p.size, 0, Math.PI * 2); c.fill(); }
+    }
+    c.globalAlpha = 1;
+    if (parts.length) requestAnimationFrame(fxTick); else fxRunning = false;
+  }
+
+  // ------------------------------------------------------------ Napisy
+  UI.flash = function (text, color, glow, ms, top) {
+    const f = h('div', 'flash', text);
+    f.style.color = color || '#ffd24d';
+    f.style.textShadow = `0 0 24px ${glow || 'rgba(255,200,60,.8)'}, 0 4px 10px rgba(0,0,0,.85)`;
+    if (top) f.style.top = top;
+    if (UI.L.portrait) f.style.fontSize = '34px';
+    UI.ui.append(f);
+    return f.animate([
+      { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.12)', opacity: 1, offset: 0.2 },
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.32 },
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.78 },
+      { transform: 'translate(-50%,-60%) scale(1.05)', opacity: 0 },
+    ], { duration: UI.dur(ms || 1100), easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => f.remove());
+  };
+  UI.bubble = function (x, y, text, color) {
+    const b = h('div', 'bubble', text);
+    b.style.background = color || '#333';
+    UI.at(b, x, y);
+    UI.ui.append(b);
+    b.animate([
+      { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.12)', opacity: 1, offset: 0.15 },
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.25 },
+      { transform: 'translate(-50%,-80%) scale(1)', opacity: 1, offset: 0.8 },
+      { transform: 'translate(-50%,-110%) scale(.95)', opacity: 0 },
+    ], { duration: UI.dur(1600), easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => b.remove());
+  };
+  UI.floatText = function (x, y, text, color) {
+    const f = h('div', 'floatwin', text); if (color) f.style.color = color;
+    UI.at(f, x, y); UI.ui.append(f);
+    f.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-70%) scale(1.15)', opacity: 1, offset: 0.2 },
+      { transform: 'translate(-50%,-170%) scale(1)', opacity: 0 }], { duration: UI.dur(1800), easing: 'ease-out', fill: 'forwards' })
+      .finished.catch(() => {}).then(() => f.remove());
+  };
+
+  // ------------------------------------------------------------ Tabliczki graczy
+  UI.plate = function (name, colorIdx, sub) {
+    const pl = h('div', 'plate');
+    const av = h('div', 'avatar', (name || '?').charAt(0).toUpperCase());
+    const [c1, c2] = AVATAR[colorIdx % AVATAR.length];
+    av.style.background = `radial-gradient(circle at 35% 30%, ${c1}, ${c2})`;
+    const info = h('div', 'info');
+    info.append(h('div', 'top', name), h('div', 'count', sub || ''));
+    pl.append(av, info);
+    return pl;
+  };
+  UI.seat = function (name, colorIdx, me) {
+    const el = h('div', 'seat' + (me ? ' me' : ''));
+    el.append(UI.plate(name, colorIdx), h('div', 'pill'));
+    el.querySelector('.pill').style.display = 'none';
+    return el;
+  };
+  UI.setPill = function (seatEl, text, color) {
+    const pill = seatEl.querySelector('.pill');
+    pill.textContent = text || ''; pill.style.display = text ? '' : 'none';
+    pill.className = 'pill' + (color === 'turn' ? ' turn' : '');
+    pill.style.background = color === 'turn' ? '' : (color || '#444');
+    if (text) { void pill.offsetWidth; pill.classList.add('pop'); }
+  };
+
+  // ------------------------------------------------------------ Menu i okna
+  UI.menu = function (o) {
+    const m = UI.menuEl;
+    m.innerHTML = ''; m.style.display = '';
+    UI.showHud(false);
+    const d = h('div', 'dialog');
+    d.append(h('div', 'suits', '♠ ♥ ♦ ♣'), h('h1', '', o.title), h('div', 'subtitle', o.subtitle || ''));
+    let inp = null;
+    if (o.askName !== false) {
+      d.append(h('label', '', 'Twoje imię'));
+      inp = h('input'); inp.maxLength = 14; inp.placeholder = 'np. Kacper';
+      inp.value = UI.store.get('pokerName', '') || '';
+      d.append(inp);
+    }
+    if (o.extra) o.extra(d);
+    const go = h('button', 'gold', o.button || 'Zagraj');
+    go.style.width = '100%'; go.style.marginTop = '18px';
+    const start = () => {
+      Snd.init(); Snd.play('click');
+      const name = inp ? ((inp.value || '').trim().slice(0, 14) || 'Gracz') : 'Gracz';
+      if (inp) UI.store.set('pokerName', name);
+      m.style.display = 'none';
+      UI.showHud(true);
+      o.onStart(name);
+    };
+    go.onclick = start;
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+    d.append(go);
+    (o.notes || []).forEach(t => d.append(h('div', 'note', t)));
+    if (UI.hubUrl) { const a = h('a', '', '← Wszystkie gry'); a.href = UI.hubUrl; a.style.cssText = 'display:inline-block;margin-top:14px;font-weight:700'; d.append(a); }
+    m.append(d);
+  };
+  // okno w stylu kasyna; buttons: [[label, cls, fn]]
+  UI.dialog = function (o) {
+    const ov = h('div', 'overlay'), d = h('div', 'dialog');
+    d.append(h('h2', '', o.title), h('div', 'line'));
+    if (o.big) d.append(h('div', 'big', o.big));
+    if (o.text) d.append(h('p', '', o.text));
+    if (o.body) o.body(d);
+    const close = () => { ov.classList.remove('show'); return UI.fade(ov, [{ opacity: 1 }, { opacity: 0 }], 250).then(() => ov.remove()); };
+    (o.buttons || []).forEach(([label, cls, fn], i) => {
+      const b = h('button', cls || '', label);
+      if (i > 0) { b.style.marginTop = '10px'; }
+      b.onclick = () => { Snd.play('click'); b.disabled = true; close().then(() => fn && fn()); };
+      d.append(b);
+      if (i < o.buttons.length - 1) d.append(h('br'));
+    });
+    if (o.note) d.append(h('p', 'wait', o.note));
+    ov.append(d); UI.overlay.append(ov);
+    requestAnimationFrame(() => ov.classList.add('show'));
+    ov.close = close;
+    if (UI.auto && o.buttons && o.buttons.length) setTimeout(() => { const b = d.querySelector('button'); if (b && !b.disabled) b.click(); }, UI.dur(400));
+    return ov;
+  };
+  // ściąga z zasadami w panelu bocznym
+  UI.rulesPanel = function (title, rules) {
+    const side = UI.side;
+    if (side.style.display !== 'none') { side.style.display = 'none'; return; }
+    side.style.display = ''; side.innerHTML = '';
+    side.append(h('h3', '', title));
+    rules.forEach(([k, v]) => { const d = h('div', 'rule'); d.append(h('b', '', k), document.createTextNode(' ' + v)); side.append(d); });
+  };
+})();
+</script>
+<script>// war-core.js — zasady gry w Wojnę (2 graczy, 52 karty, as najwyższy).
+// Działa w przeglądarce (window.WarCore) i w Node (module.exports).
+(function (root) {
+  'use strict';
+  function makeRng(seed) {
+    if (seed === undefined || seed === null) return Math.random;
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0; let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  // maxRounds: limit rund (0 = do końca). Po limicie wygrywa ten, kto ma więcej kart.
+  function War(seed, maxRounds) {
+    this.rng = makeRng(seed);
+    const d = [];
+    for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) d.push({ r, s });
+    shuffle(d, this.rng);
+    this.decks = [d.slice(0, 26), d.slice(26)]; // [0] = gracz, [1] = przeciwnik; karta na wierzchu = indeks 0
+    this.rounds = 0;
+    this.maxRounds = maxRounds || 0;
+    this.winner = -1;
+    this.wars = 0;
+  }
+  War.prototype.count = function (p) { return this.decks[p].length; };
+  // Jedna runda. Zwraca { steps: [[kartaA, kartaB], ...] (każda {c, up}), winner, wars, pile }
+  War.prototype.round = function () {
+    if (this.winner >= 0) return null;
+    const [A, B] = this.decks;
+    const steps = [], pile = [];
+    let wars = 0, winner = -1;
+    for (;;) {
+      if (!A.length || !B.length) { winner = A.length ? 0 : 1; break; }
+      const a = A.shift(), b = B.shift();
+      pile.push(a, b);
+      steps.push([{ c: a, up: true }, { c: b, up: true }]);
+      if (a.r !== b.r) { winner = a.r > b.r ? 0 : 1; break; }
+      // wojna: każdy kładzie kartę zakrytą (jeśli ma więcej niż jedną), potem znów odkrytą
+      wars++;
+      const da = A.length > 1 ? A.shift() : null, db = B.length > 1 ? B.shift() : null;
+      if (da) pile.push(da);
+      if (db) pile.push(db);
+      steps.push([da ? { c: da, up: false } : null, db ? { c: db, up: false } : null]);
+    }
+    // zwycięzca zabiera stos (w losowej kolejności — gra nie zapętla się)
+    const won = shuffle(pile.slice(), this.rng);
+    this.decks[winner].push(...won);
+    this.rounds++;
+    this.wars += wars;
+    if (!A.length || !B.length) this.winner = A.length ? 0 : 1;
+    else if (this.maxRounds && this.rounds >= this.maxRounds) this.winner = A.length === B.length ? -2 : (A.length > B.length ? 0 : 1);
+    return { steps, winner, wars, pile };
+  };
+  const api = { War, makeRng };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.WarCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// wojna.js — interfejs gry w Wojnę.
+(function () {
+  'use strict';
+  const UI = window.CardUI, W = window.WarCore, Snd = window.Snd;
+  const { h } = UI;
+  const G = { war: null, name: 'Gracz', mode: 100, auto: false, busy: false, pile: [], seed: undefined, rate: 1 };
+  window.WojnaGame = G;
+  window.CardUI.game = G;
+
+  let seats = [], deckEls = [[], []], counters = [], autoBtn, panel;
+
+  function layout(portrait, vw, vh) {
+    if (!portrait) return { W: 1600, H: 900, cx: 800, cy: 420, rx: 560, ry: 300, cw: 104,
+      seat: [[800, 815], [800, 70]], deck: [[520, 600], [520, 240]], battle: [[800, 560], [800, 280]], counter: [[520, 705], [520, 135]], logo: [1080, 420] };
+    const W2 = 560, H = Math.round(Math.min(1300, Math.max(900, W2 * vh / vw)));
+    return { W: W2, H, cx: 280, cy: Math.round(H * 0.44), rx: 262, ry: Math.round(H * 0.33), cw: 76,
+      seat: [[280, H - 300], [280, Math.round(H * 0.08)]],
+      deck: [[110, Math.round(H * 0.6)], [110, Math.round(H * 0.24)]],
+      battle: [[310, Math.round(H * 0.56)], [310, Math.round(H * 0.3)]],
+      counter: [[110, Math.round(H * 0.6) + 76], [110, Math.round(H * 0.24) - 76]], logo: [280, Math.round(H * 0.43)] };
+  }
+  function onRelayout(L) {
+    seats.forEach((s, i) => UI.at(s, L.seat[i][0], L.seat[i][1]));
+    counters.forEach((c, i) => UI.at(c, L.counter[i][0], L.counter[i][1]));
+    if (G.war) { renderDecks(); placePile(); }
+  }
+
+  function renderDecks() {
+    const L = UI.L;
+    for (let p = 0; p < 2; p++) {
+      deckEls[p].forEach(e => e.remove()); deckEls[p] = [];
+      const n = G.shown ? G.shown[p] : G.war.count(p);
+      const layers = Math.min(6, Math.ceil(n / 6));
+      for (let i = 0; i < layers; i++) {
+        const c = UI.makeCard(null, L.cw);
+        c.style.transform = UI.tf(L.deck[p][0] - i * 1.3, L.deck[p][1] - i * 2, 0, 1, L.cw);
+        if (p === 0) { c.style.cursor = 'pointer'; c.onclick = () => flip(); }
+        UI.under.append(c); deckEls[p].push(c);
+      }
+      counters[p].textContent = `${n} ${UI.plural(n, 'karta', 'karty', 'kart')}`;
+    }
+    UI.hudSub.textContent = `Runda ${G.war.rounds}${G.mode ? ' z ' + G.mode : ''} · wojen: ${G.war.wars}`;
+  }
+  function pilePos(p, k) {
+    const L = UI.L;
+    const off = L.portrait ? 26 : 38;
+    return { x: L.battle[p][0] + k * off, y: L.battle[p][1] + (p === 0 ? 1 : -1) * k * 3, rot: (k % 2 ? 4 : -3) * (p ? -1 : 1) };
+  }
+  function placePile() {
+    G.pile.forEach(o => { const q = pilePos(o.p, o.k); o.el.style.transform = UI.tf(q.x, q.y, q.rot, 1, UI.L.cw); });
+  }
+
+  function start(name) {
+    G.name = name;
+    seats = [UI.seat(name + ' (Ty)', 0, true), UI.seat('Bartek', 1)];
+    seats.forEach(s => UI.mid.append(s));
+    counters = [h('div', 'counter'), h('div', 'counter')];
+    counters.forEach(c => UI.mid.append(c));
+    panel = UI.panel;
+    UI.hudButton('Zasady', () => UI.rulesPanel('Zasady Wojny', [
+      ['Cel', 'Zdobądź wszystkie karty przeciwnika (w szybkiej grze: miej więcej kart po limicie rund).'],
+      ['Runda', 'Obaj odkrywacie wierzchnią kartę. Wyższa bierze obie (as najwyższy, potem K, Q, J, 10…2).'],
+      ['Wojna', 'Gdy karty są równe — WOJNA! Każdy kładzie jedną kartę zakrytą i jedną odkrytą. Wyższa odkryta bierze cały stos.'],
+      ['Koniec', 'Kto nie ma kart na wojnę albo straci wszystkie, przegrywa.'],
+    ]));
+    document.addEventListener('keydown', e => {
+      if (e.target && e.target.tagName === 'INPUT') return;
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
+      if (e.key.toLowerCase() === 'a') toggleAuto();
+    });
+    UI.relayout();
+    newGame();
+  }
+
+  function showPanel() {
+    panel.innerHTML = ''; panel.className = 'myturn';
+    panel.append(h('div', 'title', 'TWOJA KOLEJ'), h('div', 'msg', 'Kliknij swoją talię albo przycisk (Spacja).'));
+    const row = h('div', 'row');
+    const b = h('button', 'raise', 'Odkryj kartę'); b.style.minWidth = '170px'; b.onclick = () => flip();
+    autoBtn = h('button', 'call', ''); autoBtn.onclick = () => toggleAuto();
+    const sp = h('button', 'small', ''); sp.onclick = () => { G.rate = G.rate === 1 ? 2 : G.rate === 2 ? 4 : 1; UI.speed = 1 / G.rate; sp.textContent = `Tempo ×${G.rate}`; };
+    sp.textContent = `Tempo ×${G.rate}`;
+    row.append(b, autoBtn); panel.append(row);
+    const row2 = h('div', 'row'); row2.append(sp); panel.append(row2);
+    updateAuto();
+  }
+  function updateAuto() { if (autoBtn) autoBtn.textContent = G.auto ? 'Auto: wł. (A)' : 'Auto: wył. (A)'; }
+  function toggleAuto() { G.auto = !G.auto; updateAuto(); if (G.auto) flip(); }
+
+  function newGame() {
+    UI.overlay.innerHTML = '';
+    G.pile.forEach(o => o.el.remove()); G.pile = [];
+    G.war = new W.War(G.seed, G.mode);
+    renderDecks(); showPanel();
+    UI.setPill(seats[0], '', ''); UI.setPill(seats[1], '', '');
+    UI.flash('WOJNA!', '#ffd24d', 'rgba(255,190,60,.9)', 1200);
+    Snd.play('shuffle');
+    if (G.auto || UI.auto) setTimeout(flip, UI.dur(900));
+  }
+
+  async function flip() {
+    if (G.busy || !G.war || G.war.winner !== -1) return;
+    G.busy = true;
+    const L = UI.L, war = G.war;
+    const before = [war.count(0), war.count(1)];
+    const res = war.round();
+    // talie na ekranie pokazują stan sprzed rundy, dopóki karty nie wrócą
+    G.shown = before.slice();
+    const used = [0, 0];
+    let warCount = 0;
+    for (let si = 0; si < res.steps.length; si++) {
+      const step = res.steps[si];
+      const flights = [];
+      step.forEach((e, p) => {
+        if (!e) return;
+        const k = used[p]++;
+        G.shown[p]--;
+        const el = UI.makeCard(e.c, L.cw);
+        el.style.transform = UI.tf(L.deck[p][0], L.deck[p][1], 0, 1, L.cw);
+        el.style.zIndex = 10 + k;
+        UI.cards.append(el);
+        const q = pilePos(p, k);
+        G.pile.push({ el, p, k, c: e.c });
+        flights.push(UI.tween(el, UI.tf(q.x, q.y, q.rot, 1, L.cw), 340, 'cubic-bezier(.3,.7,.3,1.1)').then(() => {
+          if (e.up) { el.classList.add('up'); }
+        }));
+      });
+      showCounts();
+      Snd.play('deal', 0.8);
+      await Promise.all(flights);
+      if (step[0] && step[0].up) { Snd.play('flip'); await UI.sleep(420); }
+      // remis -> wojna
+      if (step[0] && step[1] && step[0].up && step[1].up && step[0].c.r === step[1].c.r) {
+        warCount++;
+        Snd.play('allin');
+        UI.flash(warCount > 1 ? `WOJNA ×${warCount}!` : 'WOJNA!', '#ff7a6a', 'rgba(255,60,40,.95)', 1200);
+        UI.burst(L.battle[0][0], (L.battle[0][1] + L.battle[1][1]) / 2, 40, { speed: 7, colors: ['#ff7a6a', '#ffd24d', '#fff'] });
+        await UI.sleep(800);
+      }
+    }
+    // zwycięzca rundy
+    const w = res.winner;
+    const last = G.pile.filter(o => o.el.classList.contains('up'));
+    const lastW = last.filter(o => o.p === w).pop();
+    if (lastW) lastW.el.classList.add('glow');
+    UI.setPill(seats[w], `Bierze ${res.pile.length}`, w === 0 ? '#24a046' : '#a32a24');
+    UI.setPill(seats[1 - w], '', '');
+    if (res.wars) { Snd.play(w === 0 ? 'win' : 'chipsBig'); if (w === 0) UI.burst(L.battle[0][0], L.battle[0][1], 30, { speed: 6 }); }
+    await UI.sleep(res.wars ? 900 : 520);
+    // karty lecą do talii zwycięzcy
+    Snd.play('chips', 0.5);
+    await Promise.all(G.pile.map((o, i) => new Promise(r => setTimeout(r, UI.dur(i * 25))).then(() => {
+      o.el.classList.remove('up', 'glow');
+      return UI.tween(o.el, UI.tf(L.deck[w][0], L.deck[w][1], 0, 1, L.cw), 360);
+    })));
+    G.pile.forEach(o => o.el.remove()); G.pile = [];
+    G.shown = null;
+    renderDecks();
+    G.busy = false;
+    if (war.winner !== -1) return finish();
+    if (G.auto || UI.auto) setTimeout(flip, UI.dur(250));
+  }
+  function showCounts() {
+    if (!G.shown) return;
+    for (let p = 0; p < 2; p++) counters[p].textContent = `${G.shown[p]} ${UI.plural(G.shown[p], 'karta', 'karty', 'kart')}`;
+  }
+
+  function finish() {
+    const war = G.war, w = war.winner;
+    G.auto = false; updateAuto();
+    UI.panel.className = 'hidden';
+    const stats = UI.store.get('wojnaStats', { win: 0, lose: 0 });
+    if (w === 0) { stats.win++; Snd.play('win'); UI.confetti(); UI.flash('WYGRAŁEŚ!', '#ffd24d', 'rgba(255,200,60,.95)', 1800); }
+    else if (w === 1) { stats.lose++; Snd.play('chipsBig'); UI.flash('BARTEK WYGRYWA', '#ff7a8a', 'rgba(255,60,90,.9)', 1600); }
+    else UI.flash('REMIS', '#c8d4e0', 'rgba(150,180,210,.8)', 1500);
+    UI.store.set('wojnaStats', stats);
+    setTimeout(() => {
+      UI.dialog({
+        title: 'KONIEC GRY',
+        big: w === 0 ? 'Wygrywasz!' : w === 1 ? 'Wygrywa Bartek' : 'Remis!',
+        text: `Rund: ${war.rounds} · wojen: ${war.wars}\nTy: ${war.count(0)} kart · Bartek: ${war.count(1)} kart\nTwój bilans: ${stats.win} wygranych, ${stats.lose} przegranych`,
+        buttons: [['Graj dalej', 'gold', newGame]],
+      });
+    }, UI.dur(1600));
+  }
+
+  UI.init({ title: 'WOJNA', sub: '', layout, onRelayout, logo: 'WOJNA' });
+  UI.menu({
+    title: 'WOJNA', subtitle: 'NAJPROSTSZA GRA NA ŚWIECIE', button: 'Zagraj',
+    extra(d) {
+      d.append(h('label', '', 'Długość gry'));
+      const row = h('div', 'btnrow'); row.style.justifyContent = 'center';
+      const opts = [['Szybka (100 rund)', 100], ['Do końca', 0]];
+      const btns = opts.map(([label, v]) => {
+        const b = h('button', 'small', label);
+        b.onclick = () => { G.mode = v; btns.forEach((x, i) => x.classList.toggle('gold', opts[i][1] === v)); };
+        row.append(b); return b;
+      });
+      btns[0].classList.add('gold');
+      d.append(row);
+    },
+    notes: ['Ty kontra Bartek, po 26 kart. Wyższa karta bierze obie, przy remisie — WOJNA!', 'Spacja – odkryj kartę · A – gra automatyczna'],
+    onStart: start,
+  });
+})();
+</script>
+</body>
+</html>

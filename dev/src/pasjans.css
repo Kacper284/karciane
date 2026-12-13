@@ -1,0 +1,7 @@
+/* Pasjans */
+.card { touch-action: none; }
+.card.dragging .face, .card.dragging .back { box-shadow: 0 14px 30px rgba(0,0,0,.55); }
+.slot { border-color: rgba(255,255,255,.18); }
+#hudTop .btnrow button.gold { color: #1b1404; }
+.card .corner { white-space: nowrap; }
+.card .corner small { display: inline; font-size: .78em; margin-left: 1px; }
